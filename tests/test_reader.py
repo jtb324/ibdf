@@ -188,7 +188,7 @@ def test_direct_parser_iter():
         with open(samples_file, "r") as sf:
             sample_names = [line.strip() for line in sf]
 
-        parser = ibdf.IbdfParser(ibdf_file, sample_names=sample_names)
+        parser = ibdf.IbdfFile(ibdf_file, sample_names=sample_names)
         assert parser.n_positions == 4
         assert parser.n_samples == 4
         assert parser.checkpoint_interval == 3

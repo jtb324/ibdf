@@ -28,7 +28,7 @@ def main():
         
         # --- 2. High-Performance Direct Object Parser ---
         print("--- 2. Reading structured IbdSegments directly (no TSV parsing overhead) ---")
-        parser = ibdf.IbdfParser(ibdf_file)
+        parser = ibdf.IbdfFile(ibdf_file)
         # We can resolve sample names by passing them to the parser if wanted:
         # parser.sample_names = ["S0", "S1", "S2", "S3"]
         for segment in parser.iter_segments():

@@ -4,14 +4,12 @@ from pathlib import Path
 from .reader import IbdfFile, IbdSegment
 from .utils import resolve_samples_file, load_sample_names
 
-IbdfParser = IbdfFile
-
 
 def open(
     filename: str | Path | io.IOBase,
     mode: str = "rt",
     sample_file: str | Path | None = None,
-) -> IbdfParser:
+) -> IbdfFile:
     """
     Open an IBDF v3 file.
 
@@ -28,18 +26,18 @@ def open(
 
     Returns:
     --------
-        IbdfParser: File-like object yielding TSV formatted segments.
+        IbdfFile: File or segment parser object.
     """
     # Perform some validation checks
     # Check and make sure that the user passed an appropriate mode
     match mode:
         case "r":
             mode = "rb"
-        case "rt" | "rb":
+        case "rt" | "rb" | "segments":
             pass
         case _:
             raise ValueError(
-                f"Unsupported mode: {mode}. Only 'r', 'rt', and 'rb' are supported."
+                f"Unsupported mode: {mode}. Only 'r', 'rt', 'rb', and 'segments' are supported."
             )
 
     # Check and make sure that the filename is an appropriate type
@@ -70,9 +68,9 @@ def open(
         sample_names = load_sample_names(resolved_samples)
 
     if isinstance(filename, io.IOBase):
-        return IbdfParser(fileobj=filename, sample_names=sample_names, mode=mode)
+        return IbdfFile(fileobj=filename, sample_names=sample_names, mode=mode)
     else:
-        return IbdfParser(filename=filename, sample_names=sample_names, mode=mode)
+        return IbdfFile(filename=filename, sample_names=sample_names, mode=mode)
 
 
 __all__ = ["open", "IbdfFile", "IbdSegment"]

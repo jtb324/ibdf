@@ -1,6 +1,6 @@
 # ibdf-parser
 
-`ibdf-parser` is a high-performance Python package for reading the Identity-by-Descent Binary Format (IBDF v3) described in [IBDF_FORMAT.md](file:///Users/jtbaker/code_projects/ibdf_parser/IBDF_FORMAT.md). 
+`ibdf-parser` is a Python package for reading the Identity-by-Descent Binary Format (IBDF v3).
 
 It reconstructs genomic identity-by-descent (IBD) segment sharing spans from delta and checkpoint blocks on the fly, supports fast bounded-replay random seeking, and automatically resolves numeric sample IDs back to their string names using companion `.samples` files.
 
@@ -15,6 +15,7 @@ uv pip install -e .
 ```
 
 To run the test suite:
+
 ```bash
 uv run pytest
 ```
@@ -24,8 +25,7 @@ uv run pytest
 ## Core Features
 
 - **Drop-in standard file-like interface** (`ibdf.open`): Behaves like Python's built-in `gzip.open` and standard file handlers. You can read lines, use it in `for` loops, or read byte chunks.
-- **Interface-driven design (composition over inheritance)**: Bypasses standard library class hierarchy overhead, ensuring better performance and clean mockability.
-- **Direct structural parsing** (`ibdf.IbdfParser`): Allows users to iterate directly over Python dataclasses, avoiding string TSV encoding/decoding overhead for maximum processing speed.
+- **Direct structural parsing** (`ibdf.IbdfFile`): Allows users to iterate directly over Python dataclasses or string TSV encoding/decoding overhead for versatility.
 - **Genomic random access** (`seek_position` / `seek_index`): Allows binary-searching the index to seek directly to a target chromosome position or block index by replaying from the nearest prior checkpoint.
 - **Breakpoint-by-breakpoint iteration** (`iter_breakpoints`): Streams the chromosome position by position, yielding the active sharing segments at each physical breakpoint.
 
@@ -34,20 +34,25 @@ uv run pytest
 ## API Reference
 
 ### `ibdf.open(filename, mode='rt', sample_file=None)`
-Opens an IBDF file and returns an `IbdfFileLikeAdapter`.
+
+Opens an IBDF file and returns an `IbdfFile` instance configured in either file-like streaming mode or structured segment parsing mode.
+
 - **`filename`** (str | Path): Path to the `.ibdf` binary file.
-- **`mode`** (str): Open mode. Either `'r'` / `'rt'` (text mode, default) or `'rb'` (binary mode).
+- **`mode`** (str): Open mode. Either `'r'` / `'rt'` (text mode, default), `'rb'` (binary mode), or `'segments'` (to iterate directly over `IbdSegment` NamedTuple objects).
 - **`sample_file`** (str | Path | None): Optional path to a plain-text companion `.samples` file. If omitted, the reader will look for a companion file in the same directory (e.g., `data.samples` for `data.ibdf`). If found, it translates indices to sample names; otherwise, it defaults to using stringified numeric IDs.
 
 ### `ibdf.IbdSegment`
+
 A read-only dataclass representing a reconstructed IBD segment:
+
 - **`sample1`** (str | int): Name or ID of the first sample.
 - **`sample2`** (str | int): Name or ID of the second sample (always guaranteed that `sample1 < sample2` lexicographically or numerically).
 - **`start_bp`** (int): Genomic start position (base-pairs) of segment sharing.
 - **`end_bp`** (int): Genomic end position (base-pairs) of segment sharing.
 - **`cm`** (float): Genetic length of the segment in centiMorgans.
 
-### properties & Methods on the Opened Handle (`IbdfFileLikeAdapter`)
+### Properties & Methods on the Opened Handle (`IbdfFile`)
+
 - **`read(size=-1)`**: Read at most `size` characters/bytes.
 - **`readline()`**: Read a single line.
 - **`seek(0)`**: Reset the reader to the beginning of the file.
@@ -62,6 +67,7 @@ A read-only dataclass representing a reconstructed IBD segment:
 ## Usage Examples
 
 ### 1. Drop-In Flat TSV Reading (Text Mode)
+
 Iterating over the opened file handle yields lines formatted as standard tab-separated values:
 `{sample1}\t{sample2}\t{start_bp}\t{end_bp}\t{cm:.6f}\n`
 
@@ -76,13 +82,14 @@ with ibdf.open("data.ibdf", "r") as f:
 ```
 
 ### 2. High-Performance Direct Dataclass Parsing
+
 Bypass formatting strings to TSV and parsing them back by iterating directly over `IbdSegment` dataclasses.
 
 ```python
 import ibdf
 
 # Open the parser directly
-parser = ibdf.IbdfParser("data.ibdf")
+parser = ibdf.IbdfFile("data.ibdf")
 
 # (Optional) Load sample names manually if they are not in a standard companion path
 parser.sample_names = ["S0", "S1", "S2", "S3"]
@@ -95,6 +102,7 @@ parser.close()
 ```
 
 ### 3. Bounded-Replay Genomic Seeking
+
 Seek to any location on the chromosome without parsing the entire file from the beginning.
 
 ```python
@@ -113,6 +121,7 @@ with ibdf.open("data.ibdf", "r") as f:
 ```
 
 ### 4. Step Breakpoint-by-Breakpoint
+
 Inspect the active sharing pairs at each physical breakpoint.
 
 ```python
